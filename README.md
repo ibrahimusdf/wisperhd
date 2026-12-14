@@ -12,32 +12,41 @@ Servicio de transcripción (faster-whisper) listo para Render, compatible con el
 
 ## Deploy en Render
 
-El Blueprint (`render.yaml`) usa **runtime Docker** y el `Dockerfile` fija Python 3.12:
-
-1. En Render → New → Blueprint usá `render.yaml` (o New Web Service con
-   **Runtime: Docker** apuntando al repo).
-2. Primer boot descarga el modelo de HuggingFace (tarda unos minutos).
-3. Base URL resultante, p. ej. `https://whisper-webservice.onrender.com`.
-
-### Si el servicio se creó con runtime `Python 3`
-
-Un log con `Using Python version 3.14.3 (default)` y
-`Running build command 'pip install -r requirements.txt'` indica que Render está
-usando su runtime nativo de Python, **no** el `Dockerfile`. Ese runtime ya incluye
-`ffmpeg` (necesario para el endpoint `url=`), pero debe usar esta configuración:
+El Blueprint (`render.yaml`) usa el runtime nativo **Python 3** y declara explícitamente:
 
 - Build Command: `pip install -r requirements.txt`
 - Start Command: `uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1`
-- `.python-version` fija Python 3.12 para que coincida con la imagen Docker.
-- Las dependencias también están preparadas para Python 3.14: `av==15.1.0` y
-  `faster-whisper==1.2.1` publican wheels compatibles, evitando compilar PyAV
-  contra bibliotecas de FFmpeg que no existen en el runtime nativo.
 
-Para volver al flujo Docker, en Render → Settings → Source → Edit cambiá el
-**Runtime** a `Docker` (o sincronizá el Blueprint). Referencias:
-[Python version](https://render.com/docs/python-version),
+`.python-version` fija Python 3.12. El runtime nativo de Render ya incluye `ffmpeg`,
+necesario para el endpoint `url=`.
+
+1. En Render → New → Blueprint usá `render.yaml`. Si el servicio ya existe,
+   agregalo al Blueprint (o adoptá el recurso) y sincronizalo para que Render
+   aplique el `startCommand` correcto.
+2. Primer boot descarga el modelo de HuggingFace (tarda unos minutos).
+3. Base URL resultante, p. ej. `https://whisper-webservice.onrender.com`.
+
+### Si el servicio sigue ejecutando `npm start`
+
+Un log con `Running 'npm start'` y `ENOENT ... package.json` indica que el Start
+Command quedó configurado como el de un servicio Node.js, aunque el build sea
+Python. Este repo incluye un `package.json` mínimo cuyo script `start` llama a
+`uvicorn`, así que ese comando también arranca la API sin tener que tocar el
+dashboard. Aun así, se recomienda dejar en Settings el Start Command con el
+comando `uvicorn ...` indicado arriba: es la configuración que usa el Blueprint.
+
+### Docker (opcional)
+
+El `Dockerfile` queda disponible para builds locales o si preferís cambiar el
+Runtime a `Docker`: usa `python:3.12-slim`, instala `ffmpeg` y su `CMD` ya es el
+mismo `uvicorn ...`. En runtime Docker, Render ejecuta el `CMD` del Dockerfile,
+no los campos `buildCommand` / `startCommand` del Blueprint.
+
+Referencias:
+[Blueprint spec](https://render.com/docs/blueprint-spec),
+[Blueprints / sync](https://render.com/docs/infrastructure-as-code),
 [native runtimes](https://render.com/docs/native-runtimes),
-[Docker](https://render.com/docs/docker).
+[Python version](https://render.com/docs/python-version).
 
 ## Probar
 
