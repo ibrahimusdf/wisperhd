@@ -10,6 +10,14 @@ Servicio de transcripción (faster-whisper) listo para Render, compatible con el
   - form `url=<video/x>` (flujo con yt-dlp + ffmpeg).
   - Respuesta JSON: `{"text": "..."}`.
 
+> **Nota sobre `url=` y YouTube:** este flujo usa `yt-dlp`. YouTube bloquea con
+> frecuencia las IP de datacenter (como las de Render) con errores `429`,
+> `400 Precondition check failed` o `Sign in to confirm you're not a bot`.
+> El repo instala `yt-dlp[default,curl-cffi]==2026.12.12` y habilita
+> `--js-runtimes node` cuando Node está disponible para reducir esos fallos,
+> pero no hay garantía desde una IP compartida. Si el video falla, probá con
+> `audio_file` directo, cookies o un proxy.
+
 ## Deploy en Render
 
 El Blueprint (`render.yaml`) usa el runtime nativo **Python 3** y declara explícitamente:
@@ -40,7 +48,9 @@ comando `uvicorn ...` indicado arriba: es la configuración que usa el Blueprint
 El `Dockerfile` queda disponible para builds locales o si preferís cambiar el
 Runtime a `Docker`: usa `python:3.12-slim`, instala `ffmpeg` y su `CMD` ya es el
 mismo `uvicorn ...`. En runtime Docker, Render ejecuta el `CMD` del Dockerfile,
-no los campos `buildCommand` / `startCommand` del Blueprint.
+no los campos `buildCommand` / `startCommand` del Blueprint. Para soporte
+completo de YouTube en Docker instalá además Node 22+ o Deno; si no están,
+`main.py` omite `--js-runtimes node`.
 
 Referencias:
 [Blueprint spec](https://render.com/docs/blueprint-spec),
