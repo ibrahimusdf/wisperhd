@@ -1,4 +1,5 @@
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -82,11 +83,10 @@ async def api_transcribe(
 
 async def transcribe_url(url: str, workdir: Path) -> str:
     import asyncio
-    import subprocess
 
     outdir = workdir / "whisper-url"
     outdir.mkdir(parents=True, exist_ok=True)
-    proc = await asyncio.create_subprocess_exec(
+    cmd = [
         "yt-dlp",
         "-x",
         "--audio-format",
@@ -95,7 +95,14 @@ async def transcribe_url(url: str, workdir: Path) -> str:
         "5",
         "-o",
         str(outdir / "%(id)s.%(ext)s"),
-        url,
+    ]
+    # yt-dlp needs a JavaScript runtime to solve YouTube's EJS challenges.
+    # Render's native Python runtime ships Node; enable it when available.
+    if shutil.which("node"):
+        cmd += ["--js-runtimes", "node"]
+    cmd.append(url)
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
         stdout=asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.PIPE,
     )
