@@ -1,6 +1,8 @@
 fastapi==0.115.6
 uvicorn[standard]==0.30.6
 python-multipart==0.0.9
-av==12.3.0
-faster-whisper==1.0.3
+# PyAV 12.3 has no wheels for Python 3.13/3.14. faster-whisper 1.2+
+# accepts av>=11, so these versions also work on Render's Python 3.14 runtime.
+av==15.1.0
+faster-whisper==1.2.1
 yt-dlp==2024.12.13
